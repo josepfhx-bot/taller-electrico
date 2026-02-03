@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  
+  <title>DO Taller Eléctrico</title>
+  <meta name="description" content="Sistema de Disciplina Operativa - Instrucciones de Trabajo y Guías Técnicas">
+  
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DO Eléctrico">
+  
+  <!-- Manifest -->
+  <link rel="manifest" href="/manifest.json">
+  
+  <!-- Iconos -->
+  <link rel="apple-touch-icon" href="/icon-192x192.png">
+  <link rel="icon" type="image/png" href="/icon-72x72.png">
+  
+  <!-- React y Babel desde CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 4px;
+    }
+    
+    .install-banner {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(to right, #2563eb, #4f46e5);
+      color: white;
+      padding: 16px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 -4px 6px rgba(0,0,0,0.1);
+      z-index: 1000;
+      animation: slideUp 0.3s ease-out;
+    }
+    
+    .install-banner.show {
+      display: flex;
+    }
+    
+    @keyframes slideUp {
+      from {
+        transform: translateY(100%);
+      }
+      to {
+        transform: translateY(0);
+      }
+    }
+    
+    .splash-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(to bottom right, #2563eb, #4f46e5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.5s ease-out;
+    }
+    
+    .splash-screen.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Splash Screen -->
+  <div class="splash-screen" id="splashScreen">
+    <div class="text-white text-center">
+      <svg class="w-24 h-24 mx-auto mb-4 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+      </svg>
+      <h1 class="text-3xl font-bold mb-2">DO Taller Eléctrico</h1>
+      <p class="text-blue-100">Cargando...</p>
+    </div>
+  </div>
+
+  <!-- Banner de instalación -->
+  <div class="install-banner" id="installBanner">
+    <div class="flex items-center gap-3 flex-1">
+      <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+      </svg>
+      <div>
+        <p class="font-bold">Instalar aplicación</p>
+        <p class="text-sm text-blue-100">Úsala como app nativa</p>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <button id="installButton" class="bg-white text-blue-600 px-4 py-2 rounded-lg font-medium">
+        Instalar
+      </button>
+      <button id="dismissButton" class="bg-blue-700 text-white px-4 py-2 rounded-lg font-medium">
+        Ahora no
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenedor React -->
+  <div id="root"></div>
+
+  <!-- Firebase Configuration -->
+  <script>
+    // Configuración de Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyD3lqWLQg3xZcM-tcdB3_W68HgxFAPn_Iw",
+      authDomain: "do-taller-electrico.firebaseapp.com",
+      projectId: "do-taller-electrico",
+      storageBucket: "do-taller-electrico.firebasestorage.app",
+      messagingSenderId: "828872101805",
+      appId: "1:828872101805:web:67ba645eaa9f936df85b24"
+    };
+
+    // Inicializar Firebase con la versión compat
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.firestore();
+    
+    console.log('✅ Firebase inicializado correctamente');
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    
+    // SIN datos iniciales - comienza vacío
+    const INITIAL_ITS = [];
+    const INITIAL_GTOS = [];
+
+    // Componente principal
+    const App = () => {
+      const [view, setView] = useState('home');
+      const [its, setIts] = useState([]);
+      const [gtos, setGtos] = useState([]);
+      const [selectedItem, setSelectedItem] = useState(null);
+      const [isAuthenticated, setIsAuthenticated] = useState(false);
+      const [passwordInput, setPasswordInput] = useState('');
+
+      // Contraseña de administrador (cámbiala por la que quieras)
+      const ADMIN_PASSWORD = 'admin123';
+
+      // Cargar datos al iniciar
+      useEffect(() => {
+        loadData();
+      }, []);
+
+      const loadData = async () => {
+        console.log('🔄 Cargando datos desde Firebase...');
+        try {
+          // Cargar ITs
+          const itsSnapshot = await db.collection('its').orderBy('id', 'desc').get();
+          const itsArray = itsSnapshot.docs.map(doc => doc.data());
+          setIts(itsArray);
+          console.log('✅ ITs cargadas:', itsArray.length);
+
+          // Cargar GTOs
+          const gtosSnapshot = await db.collection('gtos').orderBy('id', 'desc').get();
+          const gtosArray = gtosSnapshot.docs.map(doc => doc.data());
+          setGtos(gtosArray);
+          console.log('✅ GTOs cargadas:', gtosArray.length);
+          
+        } catch (error) {
+          console.error('❌ Error cargando datos:', error);
+          alert('Error al cargar datos. Por favor recarga la página.');
+        }
+      };
+
+      // Componente Home
+      const HomeView = () => (
+        <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+          <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white shadow-lg">
+            <div className="max-w-7xl mx-auto px-4 py-8">
+              <div className="flex items-center gap-4">
+                <div className="bg-white p-3 rounded-xl shadow-lg">
+                  <svg className="w-12 h-12 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                </div>
+                <div>
+                  <h1 className="text-4xl font-bold">Disciplina Operativa</h1>
+                  <p className="text-blue-100 text-lg mt-1">Taller de Electricidad</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-7xl mx-auto px-4 py-12">
+            <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6 rounded-lg">
+              <div className="flex">
+                <div className="flex-shrink-0">
+                  <svg className="h-5 w-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                  </svg>
+                </div>
+                <div className="ml-3 flex-1">
+                  <p className="text-sm text-yellow-700">
+                    <strong>Sincronización en la nube:</strong> Los documentos se comparten automáticamente en todos los dispositivos. Los cambios se ven en tiempo real.
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    loadData();
+                    alert('🔄 Datos recargados desde Firebase');
+                  }}
+                  className="ml-3 bg-yellow-100 hover:bg-yellow-200 text-yellow-800 px-4 py-2 rounded-lg text-sm font-medium transition-all"
+                >
+                  🔄 Recargar
+                </button>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-6">
+              <button 
+                onClick={() => setView('its')}
+                className="bg-white rounded-xl shadow-lg p-8 hover:shadow-xl transition-all hover:scale-105"
+              >
+                <div className="flex flex-col items-center text-center gap-4">
+                  <div className="bg-blue-100 p-5 rounded-2xl">
+                    <svg className="w-14 h-14 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold mb-2">Instrucciones de Trabajo</h2>
+                    <div className="bg-blue-50 rounded-lg px-4 py-2 mb-3">
+                      <p className="text-3xl font-bold text-blue-600">{its.length}</p>
+                      <p className="text-sm text-gray-600">ITs Disponibles</p>
+                    </div>
+                    <p className="text-gray-600 text-sm">Procedimientos detallados paso a paso</p>
+                  </div>
+                </div>
+              </button>
+
+              <button 
+                onClick={() => setView('gtos')}
+                className="bg-white rounded-xl shadow-lg p-8 hover:shadow-xl transition-all hover:scale-105"
+              >
+                <div className="flex flex-col items-center text-center gap-4">
+                  <div className="bg-green-100 p-5 rounded-2xl">
+                    <svg className="w-14 h-14 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold mb-2">Guías Técnicas</h2>
+                    <div className="bg-green-50 rounded-lg px-4 py-2 mb-3">
+                      <p className="text-3xl font-bold text-green-600">{gtos.length}</p>
+                      <p className="text-sm text-gray-600">GTOs Disponibles</p>
+                    </div>
+                    <p className="text-gray-600 text-sm">Referencias técnicas y normativas</p>
+                  </div>
+                </div>
+              </button>
+
+              <button 
+                onClick={() => setView('admin')}
+                className="bg-white rounded-xl shadow-lg p-8 hover:shadow-xl transition-all hover:scale-105"
+              >
+                <div className="flex flex-col items-center text-center gap-4">
+                  <div className="bg-purple-100 p-5 rounded-2xl">
+                    <svg className="w-14 h-14 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold mb-2">Administrador</h2>
+                    <div className="bg-purple-50 rounded-lg px-4 py-2 mb-3">
+                      <p className="text-3xl">🔧</p>
+                      <p className="text-sm text-gray-600">Gestión</p>
+                    </div>
+                    <p className="text-gray-600 text-sm">Agregar y editar documentos</p>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+
+      // Componente de Lista
+      const ListView = ({ items, title, type, color }) => {
+        const showDetails = type === 'its';
+
+        return (
+          <div className="min-h-screen bg-gray-50">
+            <div className={`bg-gradient-to-r ${color} text-white shadow-lg`}>
+              <div className="max-w-7xl mx-auto px-4 py-6">
+                <button 
+                  onClick={() => setView('home')}
+                  className="mb-4 flex items-center gap-2 bg-white/20 px-4 py-2 rounded-lg hover:bg-white/30 transition-all"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                  </svg>
+                  Volver
+                </button>
+                <h1 className="text-3xl font-bold">{title}</h1>
+                <p className="text-white/80 mt-1">{items.length} documentos disponibles</p>
+              </div>
+            </div>
+
+            <div className="max-w-7xl mx-auto px-4 py-6">
+              {items.length === 0 ? (
+                <div className="text-center py-12">
+                  <svg className="w-24 h-24 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <p className="text-gray-500 text-lg mb-2">No hay documentos disponibles</p>
+                  <p className="text-gray-400 text-sm">Usa el panel de administración para agregar nuevos documentos</p>
+                </div>
+              ) : (
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {items.map(item => (
+                    <div 
+                      key={item.id}
+                      onClick={() => showDetails && setSelectedItem(item)}
+                      className={`bg-white rounded-xl shadow-md p-6 hover:shadow-xl transition-all border-2 border-transparent ${showDetails ? 'cursor-pointer hover:border-blue-300' : ''}`}
+                    >
+                      <h3 className="font-bold text-lg mb-2">{item.title}</h3>
+                      <p className="text-gray-600 text-sm line-clamp-2">{item.description}</p>
+                      {showDetails && (
+                        <div className="mt-4 pt-4 border-t border-gray-100">
+                          <span className="text-blue-600 text-sm font-medium flex items-center gap-1">
+                            Ver detalles
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                            </svg>
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      };
+
+      // Modal de detalles
+      const DetailModal = ({ item, onClose }) => {
+        if (!item) return null;
+
+        return (
+          <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden shadow-2xl">
+              <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-6">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h2 className="text-2xl font-bold">{item.title}</h2>
+                  </div>
+                  <button 
+                    onClick={onClose}
+                    className="bg-white/20 hover:bg-white/30 p-2 rounded-lg transition-all"
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)]">
+                <div className="mb-6">
+                  <h3 className="font-bold text-gray-700 mb-2">Descripción</h3>
+                  <p className="text-gray-600">{item.description}</p>
+                </div>
+
+                {item.content && (
+                  <div className="bg-gray-50 rounded-xl p-6">
+                    <h3 className="font-bold text-gray-700 mb-3">Contenido</h3>
+                    <div className="prose max-w-none">
+                      <pre className="whitespace-pre-wrap text-sm text-gray-700">{item.content}</pre>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // Panel de administración
+      const AdminPanel = () => {
+        const [editMode, setEditMode] = useState(null);
+        const [editItem, setEditItem] = useState(null);
+        const [formData, setFormData] = useState({
+          title: '',
+          description: '',
+          content: ''
+        });
+
+        const handleLogin = (e) => {
+          e.preventDefault();
+          if (passwordInput === ADMIN_PASSWORD) {
+            setIsAuthenticated(true);
+            setPasswordInput('');
+          } else {
+            alert('Contraseña incorrecta');
+            setPasswordInput('');
+          }
+        };
+
+        const handleAdd = (type) => {
+          setEditMode(type);
+          setEditItem(null);
+          setFormData({ title: '', description: '', content: '' });
+        };
+
+        const handleEdit = (type, item) => {
+          setEditMode(type);
+          setEditItem(item);
+          setFormData({
+            title: item.title,
+            description: item.description,
+            content: item.content || ''
+          });
+        };
+
+        const handleSave = async () => {
+          if (!formData.title || !formData.description) {
+            alert('Por favor completa todos los campos obligatorios');
+            return;
+          }
+
+          try {
+            const newItem = {
+              id: editItem ? editItem.id : Date.now(),
+              title: formData.title,
+              description: formData.description,
+              content: formData.content
+            };
+
+            const collection = editMode === 'its' ? 'its' : 'gtos';
+
+            if (editItem) {
+              // Actualizar documento existente
+              await db.collection(collection).doc(String(editItem.id)).set(newItem);
+            } else {
+              // Crear nuevo documento
+              await db.collection(collection).doc(String(newItem.id)).set(newItem);
+            }
+
+            // Recargar datos
+            await loadData();
+
+            setEditMode(null);
+            setEditItem(null);
+            setFormData({ title: '', description: '', content: '' });
+            alert('✅ Guardado exitosamente');
+          } catch (error) {
+            console.error('Error guardando:', error);
+            alert('❌ Error al guardar. Intenta de nuevo.');
+          }
+        };
+
+        const handleDelete = async (type, id) => {
+          if (!confirm('¿Estás seguro de eliminar este documento?')) return;
+
+          try {
+            const collection = type === 'its' ? 'its' : 'gtos';
+            await db.collection(collection).doc(String(id)).delete();
+            
+            // Recargar datos
+            await loadData();
+            
+            alert('✅ Eliminado exitosamente');
+          } catch (error) {
+            console.error('Error eliminando:', error);
+            alert('❌ Error al eliminar. Intenta de nuevo.');
+          }
+        };
+
+        if (!isAuthenticated) {
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-purple-50 to-indigo-100 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+                <div className="text-center mb-8">
+                  <div className="bg-purple-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg className="w-10 h-10 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                  </div>
+                  <h2 className="text-2xl font-bold text-gray-800">Panel de Administración</h2>
+                  <p className="text-gray-600 mt-2">Ingresa la contraseña para continuar</p>
+                </div>
+
+                <form onSubmit={handleLogin} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Contraseña
+                    </label>
+                    <input
+                      type="password"
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      className="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none"
+                      placeholder="Ingresa tu contraseña"
+                      autoFocus
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-lg transition-all"
+                  >
+                    Ingresar
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setView('home')}
+                    className="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 rounded-lg transition-all"
+                  >
+                    Cancelar
+                  </button>
+                </form>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className="min-h-screen bg-gray-50">
+            <div className="bg-gradient-to-r from-purple-600 to-indigo-700 text-white shadow-lg">
+              <div className="max-w-7xl mx-auto px-4 py-6">
+                <button 
+                  onClick={() => {
+                    setIsAuthenticated(false);
+                    setView('home');
+                  }}
+                  className="mb-4 flex items-center gap-2 bg-white/20 px-4 py-2 rounded-lg hover:bg-white/30 transition-all"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                  </svg>
+                  Volver y Cerrar Sesión
+                </button>
+                <h1 className="text-3xl font-bold">Panel de Administración</h1>
+                <p className="text-white/80 mt-1">Gestiona ITs y GTOs</p>
+              </div>
+            </div>
+
+            <div className="max-w-7xl mx-auto px-4 py-6">
+              {editMode ? (
+                <div className="bg-white rounded-xl shadow-lg p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {editItem ? 'Editar' : 'Nuevo'} {editMode === 'its' ? 'IT' : 'GTO'}
+                    </h2>
+                    <button
+                      onClick={() => {
+                        setEditMode(null);
+                        setEditItem(null);
+                      }}
+                      className="text-gray-500 hover:text-gray-700"
+                    >
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Título *
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.title}
+                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                        className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none"
+                        placeholder="Título del documento"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Descripción *
+                      </label>
+                      <textarea
+                        value={formData.description}
+                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                        className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none"
+                        rows="3"
+                        placeholder="Descripción breve"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Contenido (opcional)
+                      </label>
+                      <textarea
+                        value={formData.content}
+                        onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                        className="w-full px-4 py-2 border-2 border-gray-200 rounded-lg focus:border-purple-500 focus:outline-none font-mono text-sm"
+                        rows="10"
+                        placeholder="Contenido detallado del documento..."
+                      />
+                    </div>
+
+                    <div className="flex gap-3 pt-4">
+                      <button
+                        onClick={handleSave}
+                        className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition-all"
+                      >
+                        Guardar
+                      </button>
+                      <button
+                        onClick={() => {
+                          setEditMode(null);
+                          setEditItem(null);
+                        }}
+                        className="flex-1 bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 rounded-lg transition-all"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {/* Sección ITs */}
+                  <div className="bg-white rounded-xl shadow-lg p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h2 className="text-xl font-bold">Instrucciones de Trabajo ({its.length})</h2>
+                      <button
+                        onClick={() => handleAdd('its')}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-all"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Agregar IT
+                      </button>
+                    </div>
+
+                    {its.length === 0 ? (
+                      <p className="text-gray-500 text-center py-8">No hay ITs registradas</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {its.map(item => (
+                          <div key={item.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
+                            <div>
+                              <span className="font-bold">{item.title}</span>
+                            </div>
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => handleEdit('its', item)}
+                                className="text-blue-600 hover:bg-blue-50 p-2 rounded transition-all"
+                              >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                              </button>
+                              <button
+                                onClick={() => handleDelete('its', item.id)}
+                                className="text-red-600 hover:bg-red-50 p-2 rounded transition-all"
+                              >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Sección GTOs */}
+                  <div className="bg-white rounded-xl shadow-lg p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h2 className="text-xl font-bold">Guías Técnicas Operativas ({gtos.length})</h2>
+                      <button
+                        onClick={() => handleAdd('gtos')}
+                        className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-all"
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Agregar GTO
+                      </button>
+                    </div>
+
+                    {gtos.length === 0 ? (
+                      <p className="text-gray-500 text-center py-8">No hay GTOs registradas</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {gtos.map(item => (
+                          <div key={item.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50">
+                            <div>
+                              <span className="font-bold">{item.title}</span>
+                            </div>
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => handleEdit('gtos', item)}
+                                className="text-blue-600 hover:bg-blue-50 p-2 rounded transition-all"
+                              >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                              </button>
+                              <button
+                                onClick={() => handleDelete('gtos', item.id)}
+                                className="text-red-600 hover:bg-red-50 p-2 rounded transition-all"
+                              >
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      };
+
+      // Renderizado principal
+      return (
+        <>
+          {view === 'home' && <HomeView />}
+          {view === 'its' && (
+            <ListView 
+              items={its}
+              title="Instrucciones de Trabajo"
+              type="its"
+              color="from-blue-600 to-blue-700"
+            />
+          )}
+          {view === 'gtos' && (
+            <ListView 
+              items={gtos}
+              title="Guías Técnicas Operativas"
+              type="gtos"
+              color="from-green-600 to-green-700"
+            />
+          )}
+          {view === 'admin' && <AdminPanel />}
+          {selectedItem && <DetailModal item={selectedItem} onClose={() => setSelectedItem(null)} />}
+        </>
+      );
+    };
+
+    // Renderizar la aplicación
+    ReactDOM.render(<App />, document.getElementById('root'));
+
+    // PWA installation
+    let deferredPrompt;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBanner').classList.add('show');
+    });
+
+    document.getElementById('installButton').addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        document.getElementById('installBanner').classList.remove('show');
+      }
+    });
+
+    document.getElementById('dismissButton').addEventListener('click', () => {
+      document.getElementById('installBanner').classList.remove('show');
+    });
+
+    // Ocultar splash screen
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('splashScreen').classList.add('hide');
+      }, 1000);
+    });
+  </script>
+</body>
+</html>

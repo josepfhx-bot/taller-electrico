@@ -1,0 +1,95 @@
+{
+  "name": "Disciplina Operativa - Taller Eléctrico",
+  "short_name": "DO Eléctrico",
+  "description": "Sistema de Gestión de Instrucciones de Trabajo y Guías Técnicas Operativas para Taller de Electricidad",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#2563eb",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-72x72.png",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-128x128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-144x144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-152x152.png",
+      "sizes": "152x152",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-384x384.png",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "utilities", "business"],
+  "shortcuts": [
+    {
+      "name": "Instrucciones de Trabajo",
+      "short_name": "ITs",
+      "description": "Ver Instrucciones de Trabajo",
+      "url": "/?view=its",
+      "icons": [{ 
+        "src": "icon-96x96.png", 
+        "sizes": "96x96" 
+      }]
+    },
+    {
+      "name": "Guías Técnicas",
+      "short_name": "GTOs",
+      "description": "Ver Guías Técnicas Operativas",
+      "url": "/?view=gtos",
+      "icons": [{ 
+        "src": "icon-96x96.png", 
+        "sizes": "96x96" 
+      }]
+    },
+    {
+      "name": "Administrador",
+      "short_name": "Admin",
+      "description": "Panel de Administración",
+      "url": "/?view=admin",
+      "icons": [{ 
+        "src": "icon-96x96.png", 
+        "sizes": "96x96" 
+      }]
+    }
+  ],
+  "prefer_related_applications": false
+}
